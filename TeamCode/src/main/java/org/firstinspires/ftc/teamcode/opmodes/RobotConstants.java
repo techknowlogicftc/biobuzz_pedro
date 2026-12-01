@@ -59,6 +59,11 @@ public class RobotConstants {
     public static final double NECTAR_SERVO_OPEN_POSITION = 0.6;    // Nectar gate open (feeds launcher)
     public static final double NECTAR_SERVO_CLOSED_POSITION = 0.33;  // Nectar gate closed
 
+    // 5-turn servo (goBILDA, 500-2500us PWM range) positions (0..1); 0.5 is the middle of travel
+    public static final double FIVE_TURN_SERVO_OPEN_POSITION = 0.490;    // Open
+    public static final double FIVE_TURN_SERVO_CLOSED_POSITION = 0.526;  // Closed (position at init)
+    public static final double FIVE_TURN_SERVO_HOME_POSITION = 0.5;     // Middle of travel (2.5 turns)
+
     // Ball kicker servo positions
     public static final double SLOT1_STARTING_POSITION = 0.44;  // Slot 1 kicker rest position
     public static final double SLOT1_ENDING_POSITION = 0.550;     // Slot 1 kicker extended position
@@ -98,9 +103,9 @@ public class RobotConstants {
     public static final int INTAKE_ADJUST_MAX_SPEED = 2000;     // Cap for bumper speed adjustment (teleop)
 
     // Lift velocity constants (ticks per second) - starting values, not yet tuned on the robot
-    public static final int LIFT_UP_SPEED = 800;                // Raise the lift
-    public static final int LIFT_DOWN_SPEED = -600;             // Lower the lift
-    public static final int MAX_LIFT_SPEED = 100;              // Max speed for variable (joystick) control
+    public static final int LIFT_UP_SPEED = 300;                // Raise the lift
+    public static final int LIFT_DOWN_SPEED = -300;             // Lower the lift
+    public static final int MAX_LIFT_SPEED = 300;              // Max speed for variable (joystick) control
     public static final int LIFT_STOP_SPEED = 0;                // Stop speed
 
     // Driver control constants (for teleop)

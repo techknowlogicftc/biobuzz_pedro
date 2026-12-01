@@ -36,6 +36,8 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
  * - A button: Toggle outtake (press again to stop)
  * - Right bumper: Add RobotConstants.INTAKE_SPEED_STEP to the intake/outtake if it is running
  * - Left bumper: Subtract RobotConstants.INTAKE_SPEED_STEP from the intake/outtake if it is running
+ * - Dpad up (hold): Raise the lift at RobotConstants.LIFT_UP_SPEED
+ * - Dpad down (hold): Lower the lift at RobotConstants.LIFT_DOWN_SPEED
  *
  * Subclasses must implement:
  * - getAllianceConfig(): Provide alliance-specific configuration (Blue/Red)
@@ -50,8 +52,10 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.Gamepad;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.mechanisms.FiveTurnServoUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.IntakeUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.LauncherUtil;
+import org.firstinspires.ftc.teamcode.mechanisms.LiftUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.LimelightUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.ServoUtil;
 import org.firstinspires.ftc.teamcode.opmodes.AllianceConfig;
@@ -64,6 +68,8 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     protected Follower follower;                    // Main robot movement controller
     protected LauncherUtil launcher;                // Two-motor launcher
     protected IntakeUtil intake;                    // Intake motor
+    protected LiftUtil lift;                        // Lift motor
+    protected FiveTurnServoUtil stinger;            // Stinger (goBILDA 5-turn servo)
     protected ServoUtil servos;                     // Pollen and nectar gate servos
     protected LimelightUtil limelight;              // Limelight3A AprilTag camera
 
@@ -141,6 +147,8 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
             // GATE SERVO CONTROL (GAMEPAD1 dpad left = pollen, dpad right = nectar)
             handlePollenServo();
             handleNectarServo();
+            handleStingerServo();
+            handleLiftControl();
 
             handleShootingPosition();
 
@@ -162,8 +170,14 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
         intake = new IntakeUtil();
         intake.init(hardwareMap);
 
+        lift = new LiftUtil();
+        lift.init(hardwareMap);
+
         servos = new ServoUtil();
         servos.init(hardwareMap);
+
+        stinger = new FiveTurnServoUtil();
+        stinger.init(hardwareMap);
 
         // Track only this alliance's goal AprilTag
         limelight = new LimelightUtil(hardwareMap);
@@ -318,7 +332,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     protected void handleLauncherControl() {
         // Read every edge each loop so a stale press is never picked up later
         boolean xPressed = gamepad1.xWasPressed();
-        boolean bPressed = gamepad1.bWasPressed();
+        boolean bPressed = gamepad2.xWasPressed();
 
         int speedChange = speedSteps * RobotConstants.LAUNCHER_SPEED_STEP;
 
@@ -435,10 +449,32 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     }
 
     /**
+     * Gamepad2 B toggles the stinger open/closed
+     */
+    protected void handleStingerServo() {
+        if (gamepad2.bWasPressed()) {
+            stinger.toggle();
+        }
+    }
+
+    /**
+     * Gamepad2 dpad up raises the lift and dpad down lowers it while held; releasing both stops (and brakes) the lift
+     */
+    protected void handleLiftControl() {
+        if (gamepad2.dpad_up && !gamepad2.dpad_down) {
+            lift.up();
+        } else if (gamepad2.dpad_down && !gamepad2.dpad_up) {
+            lift.down();
+        } else if (lift.isOn()) {
+            lift.stop();
+        }
+    }
+
+    /**
      * Gamepad1 dpad right toggles the nectar gate servo open/closed
      */
     protected void handleNectarServo() {
-        if (gamepad1.dpadRightWasPressed()) {
+        if (gamepad2.dpadLeftWasPressed()) {
             servos.toggleNectar();
         }
     }
@@ -526,7 +562,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
             RobotConstants.NEAR_LAUNCH_SPEED, RobotConstants.LAUNCHER_SPEED_STEP, RobotConstants.LAUNCHER_SPEED_STEP));
         telemetry.addData("Intake Controls", String.format("GP2 Y=Intake On/Off, GP2 A=Outtake On/Off, GP2 RB=+%d, GP2 LB=-%d",
             RobotConstants.INTAKE_SPEED_STEP, RobotConstants.INTAKE_SPEED_STEP));
-        telemetry.addData("Gamepad2 Controls", "Y=Intake, A=Outtake, RB/LB=Intake Speed");
+        telemetry.addData("Gamepad2 Controls", "Y=Intake, A=Outtake, RB/LB=Intake Speed, DpadUp/Down=Lift");
         telemetry.update();
     }
 
@@ -557,6 +593,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     protected void stopAllMotors() {
         launcher.stop();
         intake.stop();
+        lift.stop();
         limelight.stop();
         follower.stop();
     }

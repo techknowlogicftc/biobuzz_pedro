@@ -15,7 +15,6 @@ import org.firstinspires.ftc.teamcode.mechanisms.LiftUtil;
  * - gamepad1.left_stick_y: Push up to raise, pull down to lower; release to stop
  */
 @TeleOp(name = "Lift Test", group = "Test")
-@Disabled
 public class LiftTestTeleOp extends OpMode {
 
     private static final double STICK_DEADBAND = 0.05;  // Ignore stick values below this

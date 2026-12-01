@@ -18,7 +18,6 @@ import com.qualcomm.robotcore.hardware.Servo;
  * connected servos are able to move freely before running this test.
  */
 @TeleOp(name = "Scan Servo Test", group = "Test")
-@Disabled
 public class ScanServoTestTeleOp extends LinearOpMode {
 
     static final double INCREMENT   = 0.01;     // amount to slew servo each CYCLE_MS cycle
@@ -36,11 +35,11 @@ public class ScanServoTestTeleOp extends LinearOpMode {
     @Override
     public void runOpMode() {
 
-        nectarServo = hardwareMap.get(Servo.class, "nectar");
+        nectarServo = hardwareMap.get(Servo.class, "stinger");
         pollenServo = hardwareMap.get(Servo.class, "pollen");
 
         // Wait for the start button
-        telemetry.addData("nectar servo", nectarServo.getPosition());
+        telemetry.addData("stringer servo", nectarServo.getPosition());
         telemetry.addData(">", "Press Start to scan nectarServo and pollenServo." );
         telemetry.update();
         waitForStart();
