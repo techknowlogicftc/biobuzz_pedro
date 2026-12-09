@@ -51,7 +51,7 @@ public class RobotConstants {
     public static final double SERVO_REST_POSITION = 0.4;  // Servo rest position
     public static final double LAUNCHER_VELOCITY_TOLERANCE_LOWER = 0.03;  // 3% tolerance below target for launcher speed check
     public static final double LAUNCHER_VELOCITY_TOLERANCE_UPPER = 0.05;  // 5% tolerance above target for launcher speed check
-    public static final long GATE_DELAY_MS = 3000;  // Teleop: wait after a launcher reaches speed before its gate feeds (lets it settle)
+    public static final long GATE_DELAY_MS = 4000;  // Teleop: wait after a launcher reaches speed before its gate feeds (lets it settle)
     
     // Launcher gate servo positions (0..1) - starting values, not yet tuned on the robot
     public static final double POLLEN_SERVO_OPEN_POSITION = 0.65;    // Pollen gate open (feeds launcher)
@@ -60,7 +60,7 @@ public class RobotConstants {
     public static final double NECTAR_SERVO_CLOSED_POSITION = 0.33;  // Nectar gate closed
 
     // 5-turn servo (goBILDA, 500-2500us PWM range) positions (0..1); 0.5 is the middle of travel
-    public static final double FIVE_TURN_SERVO_OPEN_POSITION = 0.490;    // Open
+    public static final double FIVE_TURN_SERVO_OPEN_POSITION = 0.488;    // Open
     public static final double FIVE_TURN_SERVO_CLOSED_POSITION = 0.526;  // Closed (position at init)
     public static final double FIVE_TURN_SERVO_HOME_POSITION = 0.5;     // Middle of travel (2.5 turns)
 
@@ -79,8 +79,8 @@ public class RobotConstants {
     public static final int CENTER_POLLEN_LAUNCH_SPEED = 1125;
     public static final int SIDE_POLLEN_LAUNCH_SPEED = 1125;
 
-    public static final int CENTER_NECTAR_LAUNCH_SPEED = 1250;
-    public static final int SIDE_NECTAR_LAUNCH_SPEED = 1250;
+    public static final int CENTER_NECTAR_LAUNCH_SPEED = 1220;
+    public static final int SIDE_NECTAR_LAUNCH_SPEED = 1220;
 
     public static final int FAR_LAUNCH_SPEED = 1200;         // High speed for small triangle launch (teleop)
     public static final int LAUNCHER_DUMMY_SPEED = 1000;        // Half speed for dummy launch
@@ -148,6 +148,7 @@ public class RobotConstants {
     public static final double AUTON_SPEED_MULTIPLIER = 0.8;
     public static final int TIP_CLUSTER_MIN_PERCENT = 25;            // WAIT_FOR_TIP_AND_LAUNCH: launch once this % of the goal cluster is visible
     public static final long TIP_WAIT_GIVE_UP_MS = 20000;            // WAIT_FOR_TIP_AND_LAUNCH: go home if no launch by this auton time
+    public static final long TIP_WAIT_GIVE_MAX_MS = 27000;
     public static final long AUTONOMOUS_RETURN_HOME_DEADLINE_MS = 28000;  // 28 seconds - Force return home to ensure completion within 30 seconds
 
     public static final int LIFT_TICKS_ATON = 500;

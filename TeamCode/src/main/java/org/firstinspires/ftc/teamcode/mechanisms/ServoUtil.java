@@ -81,12 +81,12 @@ public class ServoUtil {
     // ---------------- Nectar servo ----------------
 
     public void openNectar() {
-        nectarServo.setPosition(RobotConstants.NECTAR_SERVO_CLOSED_POSITION);
+        nectarServo.setPosition(RobotConstants.NECTAR_SERVO_OPEN_POSITION);
         nectarOpen = true;
     }
 
     public void closeNectar() {
-        nectarServo.setPosition(RobotConstants.NECTAR_SERVO_OPEN_POSITION);
+        nectarServo.setPosition(RobotConstants.NECTAR_SERVO_CLOSED_POSITION);
         nectarOpen = false;
     }
 

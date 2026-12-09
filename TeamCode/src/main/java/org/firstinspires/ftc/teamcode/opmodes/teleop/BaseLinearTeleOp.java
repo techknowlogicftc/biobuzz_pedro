@@ -83,7 +83,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     protected boolean aligned = false;              // Tracks whether the robot is facing the goal tag
     protected Double alignTargetHeading = null;     // Goal align: heading (radians) the Limelight says faces the goal; null until first seen
     protected int speedSteps = 0;                   // Gamepad1 bumper launcher adjustment this loop: +1 faster, -1 slower, 0 none
-    protected int intakeSpeedSteps = 0;             // Gamepad2 bumper intake adjustment this loop: +1 faster, -1 slower, 0 none
+    protected int nectarSpeedSteps = 0;             // Gamepad2 bumper intake adjustment this loop: +1 faster, -1 slower, 0 none
     protected boolean pollenGatePending = false;    // Pollen launcher started with X; open its gate once at speed
     protected boolean nectarGatePending = false;    // Nectar launcher started with B; open its gate once at speed
     protected boolean pollenAtSpeed = false;        // Pollen launcher reached speed; waiting out RobotConstants.GATE_DELAY_MS
@@ -309,7 +309,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
      */
     protected void readSpeedAdjustButtons() {
         speedSteps = readBumperSteps(gamepad1);
-        intakeSpeedSteps = readBumperSteps(gamepad2);
+        nectarSpeedSteps = readBumperSteps(gamepad2);
     }
 
     /**
@@ -335,6 +335,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
         boolean bPressed = gamepad2.xWasPressed();
 
         int speedChange = speedSteps * RobotConstants.LAUNCHER_SPEED_STEP;
+        int nectarSpeed = nectarSpeedSteps * RobotConstants.LAUNCHER_SPEED_STEP;
 
         // Pollen launcher: X toggles on (near speed) / off; bumpers adjust speed while it is on
         if (xPressed) {
@@ -360,7 +361,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
         if (bPressed) {
             if (launcher.isNectarOn()) {
                 launcher.stopNectar();
-                intake.stop();
+                //intake.stop();
                 servos.openNectar();
                 nectarGatePending = false;
                 nectarAtSpeed = false;
@@ -368,8 +369,8 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
                 launcher.setNectarSpeed(RobotConstants.CENTER_NECTAR_LAUNCH_SPEED);
                 nectarGatePending = true;
             }
-        } else if (speedChange != 0 && launcher.isNectarOn()) {
-            launcher.setNectarSpeed(adjustLauncherSpeed(launcher.getNectarTargetSpeed(), speedChange));
+        } else if (nectarSpeed != 0 && launcher.isNectarOn()) {
+            launcher.setNectarSpeed(adjustLauncherSpeed(launcher.getNectarTargetSpeed(), nectarSpeed));
         }
 
         // Open each gate RobotConstants.GATE_DELAY_MS after its launcher (started with X / B) first reaches speed.
@@ -393,7 +394,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
         }
         if (nectarAtSpeed && nectarGateTimer.milliseconds() >= RobotConstants.GATE_DELAY_MS) {
             servos.closeNectar();
-            intake.intake();
+            //intake.intake();
             nectarGatePending = false;
             nectarAtSpeed = false;
         }
@@ -433,9 +434,6 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
             } else {
                 intake.outtake();
             }
-        } else if (intakeSpeedSteps != 0 && intake.isOn()) {
-            // Gamepad2 bumpers adjust speed while intake or outtake is running
-            intake.setSpeed(adjustIntakeSpeed(currentSpeed, intakeSpeedSteps * RobotConstants.INTAKE_SPEED_STEP));
         }
     }
 

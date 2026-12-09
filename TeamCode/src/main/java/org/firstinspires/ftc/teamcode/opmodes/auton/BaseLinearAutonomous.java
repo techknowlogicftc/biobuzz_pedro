@@ -101,7 +101,8 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
         ALIGN_TO_GOAL,                  // Turn in place until the Limelight sees the alliance goal centered (tx ~ 0)
         WAIT,                           // Parameterized: pause for "ms" milliseconds
         RETURN_HOME,                    // Return to auton end position
-        COMPLETE                        // Autonomous sequence complete
+        COMPLETE,                        // Autonomous sequence complete
+        WAIT_FOR_MAXTIME
     }
 
     /**
@@ -433,6 +434,9 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
             case WAIT_FOR_TIP:
                 handleWaitForTip();
                 break;
+            case WAIT_FOR_MAXTIME:
+                handleWaitForTMaxTime();
+                break;
             case COMPLETE:
                 break;
         }
@@ -441,6 +445,16 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
         if (currentState != AutonomousState.COMPLETE) {
             follower.update();
             updateTelemetry();
+        }
+    }
+
+    protected void handleWaitForTMaxTime(){
+        if (autonomousTimer.milliseconds() >= RobotConstants.TIP_WAIT_GIVE_MAX_MS) {
+            telemetry.addData("WARNING", "Goal tags not seen in time - going home");
+            pathStarted = false;
+            homeTurnDone = false;
+            currentState = AutonomousState.RETURN_HOME;
+            stateTimer.reset();
         }
     }
 
