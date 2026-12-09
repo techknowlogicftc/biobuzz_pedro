@@ -122,6 +122,17 @@ public class AllianceConfig {
         );
     }
 
+    public static AllianceConfig createBlueAllianceConfigAFParkFar() {
+        return new AllianceConfig(
+                true,   // isBlueAlliance
+                RobotConstants.BLUE_GOAL_APRILTAGS_AF,     // AprilTag ID
+                "Blue",  // Alliance name
+                RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
+                RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
+                LaunchTarget.AUTON_END_AF_FAR
+        );
+    }
+
     /**
      * Blue AF configuration for launching from the side (side launch speeds)
      */
@@ -158,6 +169,17 @@ public class AllianceConfig {
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
                 LaunchTarget.AUTON_END_SF
+        );
+    }
+
+    public static AllianceConfig createRedAllianceConfigSFParkFar() {
+        return new AllianceConfig(
+                false,  // isBlueAlliance
+                RobotConstants.RED_GOAL_APRILTAGS_SF,     // AprilTag ID
+                "Red",   // Alliance name
+                RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
+                RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
+                LaunchTarget.AUTON_END_SF_FAR
         );
     }
 

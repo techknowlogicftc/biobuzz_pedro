@@ -49,9 +49,21 @@ public enum LaunchTarget {
         new Pose(12, 118, Math.toRadians(270)),          // Red alliance pose
         0                                                // No launcher
     ),
+
+    AUTON_END_SF_FAR(
+            new Pose(132, 30, Math.toRadians(90)),          // Blue alliance pose
+            new Pose(12, 90, Math.toRadians(270)),          // Red alliance pose
+            0                                                // No launcher
+    ),
     // AF autonomous end positions (Blue AF park; Red pose currently unused) - same poses as AUTON_END_SF for now
     AUTON_END_AF(
             new Pose(132, 30, Math.toRadians(90)),          // Blue alliance pose
+            new Pose(12, 118, Math.toRadians(270)),          // Red alliance pose
+            0                                                // No launcher
+    ),
+
+    AUTON_END_AF_FAR(
+            new Pose(134, 54, Math.toRadians(90)),          // Blue alliance pose
             new Pose(12, 118, Math.toRadians(270)),          // Red alliance pose
             0                                                // No launcher
     ),
