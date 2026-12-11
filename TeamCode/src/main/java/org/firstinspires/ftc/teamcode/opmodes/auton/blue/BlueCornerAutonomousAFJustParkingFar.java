@@ -23,7 +23,7 @@ import com.pedropathing.paths.Path;
  * Alliance-specific poses come from AllianceConfig / LaunchTarget; the sequence itself is shared logic.
  */
 @Autonomous(name = "Blue-Corner-AF-LeaveAnd-ParkFar", group = "Blue-Corner-AF")
-public class BlueCornerAutonomousAFJustParking extends BaseLinearAutonomous {
+public class BlueCornerAutonomousAFJustParkingFar extends BaseLinearAutonomous {
 
     @Override
     protected AllianceConfig getAllianceConfig() {

@@ -51,7 +51,8 @@ public class RobotConstants {
     public static final double SERVO_REST_POSITION = 0.4;  // Servo rest position
     public static final double LAUNCHER_VELOCITY_TOLERANCE_LOWER = 0.03;  // 3% tolerance below target for launcher speed check
     public static final double LAUNCHER_VELOCITY_TOLERANCE_UPPER = 0.05;  // 5% tolerance above target for launcher speed check
-    public static final long GATE_DELAY_MS = 4000;  // Teleop: wait after a launcher reaches speed before its gate feeds (lets it settle)
+    public static final long GATE_DELAY_MS = 0;  // Teleop: wait after a launcher reaches speed before its gate feeds (lets it settle)
+    public static final long NECTAR_GATE_MIN_CLOSED_MS = 300;  // Teleop: nectar gate stays closed at least this long before a speed drop counts as the shot (servo travel + ball reaching the wheel)
     
     // Launcher gate servo positions (0..1) - starting values, not yet tuned on the robot
     public static final double POLLEN_SERVO_OPEN_POSITION = 0.65;    // Pollen gate open (feeds launcher)
@@ -88,6 +89,32 @@ public class RobotConstants {
     public static final int LAUNCHER_MAX_SPEED = 3000;          // Max speed for variable (trigger) control
     public static final double LAUNCHER_TICKS_PER_REV = 28;     // Encoder ticks per motor revolution
     public static final int LAUNCHER_SPEED_STEP = 5;           // Bumper speed adjustment per press (teleop)
+
+    // Ball counter (BallCounterUtil, "color" sensor) - same values as BallCounterTestTeleOp
+    public static final double BALL_IN_CM = 10.0;               // closer than this = ball present
+    public static final double BALL_OUT_CM = 10.0;               // farther than this = ball gone
+    public static final double BALL_GONE_MS = 150;              // must stay "gone" this long (holes in ball)
+    public static final int BALL_MAX_COUNT = 4;                 // teleop: stop the intake at this many balls
+    public static final float BALL_SENSOR_GAIN = 4.5f;          // software gain for getNormalizedColors()
+    public static final int BALL_EJECT_VOTES = 1;               // opponent-color readings before ejecting
+    public static final float BALL_MIN_SATURATION = 0.4f;       // readings below this (gray/white/dark) give no color vote - starting value, tune
+    public static final double BALL_EJECT_PAUSE_MS = 100;       // intake stopped this long before the outtake starts
+    public static final double BALL_EJECT_MS = 1000;            // run the intake outward this long to eject a ball
+
+    // Launcher velocity PIDF (REV hub RUN_USING_ENCODER units) - starting values, tune on the robot.
+    // F = 32767 / (measured ticks/sec at full power, 12V). F carries the motor to the set speed; P recovers the
+    // speed lost when a ball goes through. Tune: set F, then raise P until the speed recovers fast without
+    // oscillating, then add a little I only if it settles below target.
+    public static final double LAUNCHER_P = 42.0;
+    public static final double LAUNCHER_I = 0.0;
+    public static final double LAUNCHER_D = 0.0;
+    public static final double LAUNCHER_F = 17.30;               // ~32767 / 2600 ticks/sec (6000 RPM motor under load)
+    public static final double NECTAR_LAUNCHER_P = 38.0;
+    public static final double NECTAR_LAUNCHER_I = 0.0;
+    public static final double NECTAR_LAUNCHER_D = 0.0;
+    public static final double NECTAR_LAUNCHER_F = 16.34;  
+    public static final double LAUNCHER_NOMINAL_VOLTAGE = 12.0; // F is scaled by this / battery voltage at init
+    public static final long LAUNCHER_SPEED_TIMEOUT_MS = 2000;  // Auton: stop waiting for launcher speed after this
 
     // Launcher test speeds (ticks per second) - X / A / B buttons in LaunchTestTeleOp
     public static final int LAUNCH_TEST_SPEED_1 = 300;

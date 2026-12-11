@@ -23,12 +23,12 @@ import java.util.List;
  *
  * Alliance-specific poses come from AllianceConfig / LaunchTarget; the sequence itself is shared logic.
  */
-@Autonomous(name = "Red-Corner-SF-LeaveAnd-ParkFar", group = "Red-Corner-SF")
-public class RedCornerAutonomousSFJustParking extends BaseLinearAutonomous {
+@Autonomous(name = "Red-Corner-SF-LeaveAnd-ParkNear", group = "Red-Corner-SF")
+public class RedCornerAutonomousSFJustParkingNear extends BaseLinearAutonomous {
 
     @Override
     protected AllianceConfig getAllianceConfig() {
-        return AllianceConfig.createRedAllianceConfigSFParkFar();
+        return AllianceConfig.createRedAllianceConfigSF();
     }
 
     @Override

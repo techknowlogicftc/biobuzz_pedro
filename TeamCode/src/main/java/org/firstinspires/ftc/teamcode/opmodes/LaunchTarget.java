@@ -70,8 +70,8 @@ public enum LaunchTarget {
 
     // Home/starting positions
     ALLIANCE_HOME(
-        new Pose(132, 48, Math.toRadians(270)),                          // Blue alliance pose
-        new Pose(12, 96, Math.toRadians(90)),                           // Red alliance pose
+        new Pose(132, 48, Math.toRadians(90)),                          // Blue alliance pose
+        new Pose(12, 96, Math.toRadians(270)),                           // Red alliance pose
         0                                                // No launcher
     ),
 

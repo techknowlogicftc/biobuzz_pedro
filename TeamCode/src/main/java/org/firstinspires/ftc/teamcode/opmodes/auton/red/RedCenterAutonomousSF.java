@@ -38,10 +38,8 @@ public class RedCenterAutonomousSF extends BaseLinearAutonomous {
         // Start launcher motors
         sequence.add(state(AutonomousState.WAIT_FOR_TIP));
         sequence.add(state(AutonomousState.START_POLLEN_LAUNCHER));
-        sequence.add(waitMs(3000));
-        sequence.add(state(AutonomousState.CLOSE_POLLEN_SERVO));
-        sequence.add(state(AutonomousState.START_INTAKE));
-        sequence.add(waitMs(4000));
+        sequence.add(state(AutonomousState.WAIT_POLLEN_AT_SPEED));  // go as soon as it's at speed
+        sequence.add(feedPollen(4000));  // feed only while at speed; gate holds while it recovers
         sequence.add(state(AutonomousState.STOP_POLLEN_LAUNCHER));
         sequence.add(state(AutonomousState.STOP_INTAKE));
         // Return to auton end position

@@ -102,7 +102,9 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
         WAIT,                           // Parameterized: pause for "ms" milliseconds
         RETURN_HOME,                    // Return to auton end position
         COMPLETE,                        // Autonomous sequence complete
-        WAIT_FOR_MAXTIME
+        WAIT_FOR_MAXTIME,
+        WAIT_POLLEN_AT_SPEED,           // Wait until the pollen launcher is at speed (gives up at LAUNCHER_SPEED_TIMEOUT_MS)
+        FEED_POLLEN                     // Parameterized: run intake for "ms", gate feeds only while the launcher is at speed
     }
 
     /**
@@ -437,6 +439,12 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
             case WAIT_FOR_MAXTIME:
                 handleWaitForTMaxTime();
                 break;
+            case WAIT_POLLEN_AT_SPEED:
+                handleWaitPollenAtSpeed();
+                break;
+            case FEED_POLLEN:
+                handleFeedPollen();
+                break;
             case COMPLETE:
                 break;
         }
@@ -600,6 +608,54 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
 
         // Auto-advance to next state in sequence
         advanceToNextState();
+    }
+
+    /**
+     * Advance as soon as the pollen launcher is within tolerance of its set speed, instead of a fixed wait.
+     * Falls through after RobotConstants.LAUNCHER_SPEED_TIMEOUT_MS so a slow motor can't stall the auton.
+     */
+    protected void handleWaitPollenAtSpeed() {
+        telemetry.addData("Status", String.format("Pollen spin-up %.0f / %d",
+                launcher.getPollenVelocity(), launcher.getPollenTargetSpeed()));
+        if (launcher.isPollenAtSpeed() || stateTimer.milliseconds() >= RobotConstants.LAUNCHER_SPEED_TIMEOUT_MS) {
+            advanceToNextState();
+        }
+    }
+
+    /**
+     * Feed pollen for "ms" milliseconds with the intake running. The gate feeds (closed) only while the
+     * launcher is at speed; when a shot drags the speed down the gate opens to hold the next ball until the
+     * launcher recovers. Every ball leaves at the set speed, and no time is spent waiting when it's already there.
+     * Leaves the gate open (holding) and the intake running; follow with STOP_INTAKE / STOP_POLLEN_LAUNCHER.
+     */
+    protected void handleFeedPollen() {
+        StateNode currentNode = getCurrentStateNode();
+        Object ms = currentNode != null ? currentNode.getParameter("ms") : null;
+        long feedMs = ms instanceof Number ? ((Number) ms).longValue() : 0;
+
+        intake.intake();
+        boolean atSpeed = launcher.isPollenAtSpeed();
+        if (atSpeed && servos.isPollenOpen()) {
+            servos.closePollen();
+        } else if (!atSpeed && !servos.isPollenOpen()) {
+            servos.openPollen();
+        }
+        telemetry.addData("Status", String.format("Feeding pollen %.0f / %d (%s)",
+                launcher.getPollenVelocity(), launcher.getPollenTargetSpeed(), atSpeed ? "FEED" : "RECOVER"));
+
+        if (stateTimer.milliseconds() >= feedMs) {
+            servos.openPollen();
+            advanceToNextState();
+        }
+    }
+
+    /**
+     * Helper method to create a FEED_POLLEN StateNode
+     */
+    protected StateNode feedPollen(long ms) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("ms", ms);
+        return state(AutonomousState.FEED_POLLEN, params);
     }
 
     protected void handleNectarStart(){

@@ -86,6 +86,11 @@ public class AllianceConfig {
         return isBlueAlliance;
     }
 
+    public boolean isRedAlliance() {
+        return !isBlueAlliance;
+    }
+
+
     /**
      * Creates a Blue Alliance configuration
      */

@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.mechanisms;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 import org.firstinspires.ftc.teamcode.opmodes.RobotConstants;
 
 /**
@@ -24,14 +26,61 @@ public class LauncherUtil {
         launchpollen = hwMap.get(DcMotorEx.class, "launchpollen");
         launchnectar = hwMap.get(DcMotorEx.class, "launchnectar");
 
-        for (DcMotorEx motor : new DcMotorEx[]{launchpollen, launchnectar}) {
-            // Encoder-based velocity control
-            motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-            motor.getMotorType().setTicksPerRev(RobotConstants.LAUNCHER_TICKS_PER_REV);
-            motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        }
+        // Scale the feedforward by battery voltage so the same set speed gives the same power on a low battery
+        double voltage = readBatteryVoltage(hwMap);
+        double voltageScale = RobotConstants.LAUNCHER_NOMINAL_VOLTAGE / voltage;
+        PIDFCoefficients pollenPidf = new PIDFCoefficients(
+                RobotConstants.LAUNCHER_P, RobotConstants.LAUNCHER_I, RobotConstants.LAUNCHER_D,
+                RobotConstants.LAUNCHER_F * voltageScale);
+        PIDFCoefficients nectarPidf = new PIDFCoefficients(
+                RobotConstants.NECTAR_LAUNCHER_P, RobotConstants.NECTAR_LAUNCHER_I, RobotConstants.NECTAR_LAUNCHER_D,
+                RobotConstants.NECTAR_LAUNCHER_F * voltageScale);
+
+        configureMotor(launchpollen, pollenPidf);
+        configureMotor(launchnectar, nectarPidf);
 
         stop();
+    }
+
+    /**
+     * Encoder-based velocity control with the given PIDF
+     */
+    private static void configureMotor(DcMotorEx motor, PIDFCoefficients pidf) {
+        motor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        motor.getMotorType().setTicksPerRev(RobotConstants.LAUNCHER_TICKS_PER_REV);
+        motor.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        motor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidf);
+    }
+
+    /**
+     * Lowest voltage reported by the hubs (12V if none reports), used for feedforward compensation
+     */
+    public static double readBatteryVoltage(HardwareMap hwMap) {
+        double lowest = Double.POSITIVE_INFINITY;
+        for (VoltageSensor sensor : hwMap.voltageSensor) {
+            double v = sensor.getVoltage();
+            if (v > 0) {
+                lowest = Math.min(lowest, v);
+            }
+        }
+        return Double.isInfinite(lowest) ? RobotConstants.LAUNCHER_NOMINAL_VOLTAGE : lowest;
+    }
+
+    /**
+     * True if velocity is within RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_LOWER below / _UPPER above target
+     */
+    public static boolean isAtSpeed(int targetSpeed, double velocity) {
+        double lowerBound = targetSpeed * (1.0 - RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_LOWER);
+        double upperBound = targetSpeed * (1.0 + RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_UPPER);
+        return velocity >= lowerBound && velocity <= upperBound;
+    }
+
+    public boolean isPollenAtSpeed() {
+        return isPollenOn() && isAtSpeed(pollenTargetSpeed, getPollenVelocity());
+    }
+
+    public boolean isNectarAtSpeed() {
+        return isNectarOn() && isAtSpeed(nectarTargetSpeed, getNectarVelocity());
     }
 
     // ---------------- Both motors ----------------
