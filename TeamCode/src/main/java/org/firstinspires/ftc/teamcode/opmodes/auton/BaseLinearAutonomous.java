@@ -36,6 +36,8 @@ import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
+import org.firstinspires.ftc.teamcode.mechanisms.FiveTurnServoUtil;
+import org.firstinspires.ftc.teamcode.mechanisms.BallCounterUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.IntakeUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.LauncherUtil;
 import org.firstinspires.ftc.teamcode.mechanisms.LiftUtil;
@@ -80,6 +82,21 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
     protected ElapsedTime autonomousTimer = new ElapsedTime();  // Tracks total autonomous runtime (never reset)
     protected ElapsedTime stateTimer = new ElapsedTime();       // Tracks individual state duration (reset on state change)
     protected ElapsedTime pathTimer = new ElapsedTime();
+    protected FiveTurnServoUtil stinger;            // Stinger (goBILDA 5-turn servo)
+    protected BallCounterUtil ballCounter;          // Counts intake balls, ejects the opponent's color, stops when full
+
+    // Ball counter / intake tracking
+    protected boolean intakeWanted = false;         // START_INTAKE ran and STOP_INTAKE hasn't: restart the intake after an eject
+    protected Pose wiggleAnchor;                    // WIGGLE_IN_FLOWER: pose when the wiggle started (the forward end)
+    protected boolean wiggleBack = true;            // WIGGLE_IN_FLOWER: current leg is backing off
+    protected ElapsedTime wiggleLegTimer = new ElapsedTime();  // WIGGLE_IN_FLOWER: time on the current leg
+    protected boolean pollenWasOn = false;          // Pollen launcher state last loop: reset the ball count when it turns off
+
+    // FEED_POLLEN (same flow as BaseLinearTeleOp's pollen launch)
+    protected boolean pollenAtSpeed = false;        // Launcher reached speed; waiting out RobotConstants.GATE_DELAY_MS
+    protected boolean pollenFeeding = false;        // Gate feeds only while the launcher is at speed (holds while it recovers)
+    protected ElapsedTime pollenGateTimer = new ElapsedTime();  // Time since the launcher first reached speed
+    protected ElapsedTime pollenFeedTimer = new ElapsedTime();  // Time since feeding started (the "ms" budget)
 
     // Autonomous states
     protected enum AutonomousState {
@@ -104,7 +121,14 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
         COMPLETE,                        // Autonomous sequence complete
         WAIT_FOR_MAXTIME,
         WAIT_POLLEN_AT_SPEED,           // Wait until the pollen launcher is at speed (gives up at LAUNCHER_SPEED_TIMEOUT_MS)
-        FEED_POLLEN                     // Parameterized: run intake for "ms", gate feeds only while the launcher is at speed
+        FEED_POLLEN,                     // Parameterized: run intake for "ms", gate feeds only while the launcher is at speed
+        GO_TO_FLOWER,
+        OPEN_STINGER,
+        MOVE_INTO_FLOWER,
+        MOVE_BACK_FROM_FLOWER,
+        WIGGLE_IN_FLOWER,               // Parameterized: back and forth FLOWER_WIGGLE_IN for "ms" with the intake on
+        GO_FRONT_OF_HIVE,
+        CLOSE_STINGER
     }
 
     /**
@@ -350,11 +374,18 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
         intake = new IntakeUtil();
         intake.init(hardwareMap);
 
+        // Blue ejects red, Red ejects blue (same as BaseLinearTeleOp)
+        ballCounter = new BallCounterUtil();
+        ballCounter.init(hardwareMap, intake, allianceConfig.isBlueAlliance());
+
         servos = new ServoUtil();
         servos.init(hardwareMap);
 
         lift = new LiftUtil();
         lift.init(hardwareMap);
+
+        stinger = new FiveTurnServoUtil();
+        stinger.init(hardwareMap);
 
         // Track only this alliance's goal AprilTags (same setup as BaseLinearTeleOp)
         limelight = new LimelightUtil(hardwareMap);
@@ -386,6 +417,9 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
 
         // Cache fresh AprilTag data for this loop
         limelight.update();
+
+        // Count balls / eject the opponent's color while intaking (e.g. from the flower)
+        updateBallCounter();
 
         switch (currentState) {
             case ALIGN_TO_GOAL:
@@ -442,6 +476,27 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
             case WAIT_POLLEN_AT_SPEED:
                 handleWaitPollenAtSpeed();
                 break;
+            case GO_TO_FLOWER:
+                handleGoToFlower();
+                break;
+            case OPEN_STINGER:
+                handleOpenStinger();
+                break;
+            case MOVE_INTO_FLOWER:
+                handleMoveIntoFlower();
+                break;
+            case WIGGLE_IN_FLOWER:
+                handleWiggleInFlower();
+                break;
+            case MOVE_BACK_FROM_FLOWER:
+                handleMoveBackFromFlower();
+                break;
+            case CLOSE_STINGER:
+                handleCloseStinger();
+                break;
+            case GO_FRONT_OF_HIVE:
+                handleGoInfrontOfHive();
+                break;
             case FEED_POLLEN:
                 handleFeedPollen();
                 break;
@@ -455,6 +510,150 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
             updateTelemetry();
         }
     }
+
+    // ========== Flower / hive path states ==========
+    // Each state builds its path from the robot's pose on its first loop, follows it, and advances once the
+    // follower has finished (or the timeout passes). Autons override goToFlowerPath() / frontOfHivePath().
+
+    protected void handleGoToFlower() {
+        handleFollowPath(this::goToFlowerPath, RobotConstants.PARK_PATH_TIMEOUT_MS, "flower");
+    }
+
+    protected void handleMoveIntoFlower() {
+        handleFollowPath(this::moveIntoFlowerPath, RobotConstants.INTAKE_PATH_TIMEOUT_MS, "into flower");
+    }
+
+    protected void handleMoveBackFromFlower() {
+        handleFollowPath(this::moveBackFromFlowerPath, RobotConstants.INTAKE_PATH_TIMEOUT_MS, "back from flower");
+    }
+
+    protected void handleGoInfrontOfHive() {
+        handleFollowPath(this::frontOfHivePath, RobotConstants.PARK_PATH_TIMEOUT_MS, "front of hive");
+    }
+
+    /**
+     * GO_TO_FLOWER path. Override in autons that visit the flower; null skips the state.
+     */
+    protected Path goToFlowerPath() {
+        return null;
+    }
+
+    /**
+     * GO_FRONT_OF_HIVE path. Override in autons that come back to the hive; null skips the state.
+     */
+    protected Path frontOfHivePath() {
+        return null;
+    }
+
+    /**
+     * MOVE_INTO_FLOWER: creep RobotConstants.PARK_FLOWER_CLEARANCE_IN forward (+y) at FLOWER_INTAKE_SPEED
+     */
+    protected Path moveIntoFlowerPath() {
+        return flowerCreepPath(RobotConstants.PARK_FLOWER_CLEARANCE_IN);
+    }
+
+    /**
+     * MOVE_BACK_FROM_FLOWER: back out RobotConstants.PARK_FLOWER_CLEARANCE_IN (-y) at FLOWER_INTAKE_SPEED
+     */
+    protected Path moveBackFromFlowerPath() {
+        return flowerCreepPath(-RobotConstants.PARK_FLOWER_CLEARANCE_IN);
+    }
+
+    /**
+     * WIGGLE_IN_FLOWER: with the intake on, move back FLOWER_WIGGLE_IN from where the robot stopped in the flower,
+     * then forward to that spot again, repeating for "ms" milliseconds. Each leg switches direction when the
+     * follower finishes it or after FLOWER_WIGGLE_LEG_TIMEOUT_MS (the robot may stall pushing on balls).
+     * Ends early once the ball counter is full. Moves along y, same as MOVE_INTO_FLOWER.
+     */
+    protected void handleWiggleInFlower() {
+        StateNode currentNode = getCurrentStateNode();
+        Object ms = currentNode != null ? currentNode.getParameter("ms") : null;
+        long wiggleMs = ms instanceof Number ? ((Number) ms).longValue() : RobotConstants.FLOWER_WIGGLE_MS;
+
+        if (!pathStarted) {
+            pathStarted = true;
+            wiggleAnchor = follower.pose();
+            wiggleBack = true;
+            followWiggleLeg();
+        } else if (!follower.isBusy() || wiggleLegTimer.milliseconds() >= RobotConstants.FLOWER_WIGGLE_LEG_TIMEOUT_MS) {
+            wiggleBack = !wiggleBack;
+            followWiggleLeg();
+        }
+
+        telemetry.addData("Status", String.format("Wiggling in flower %s %.1f / %.1fs (balls %d)",
+                wiggleBack ? "BACK" : "FWD", stateTimer.seconds(), wiggleMs / 1000.0, ballCounter.getTotal()));
+
+        if (stateTimer.milliseconds() >= wiggleMs || ballCounter.isFull()) {
+            follower.hold(follower.pose());
+            advanceToNextState();
+        }
+    }
+
+    private void followWiggleLeg() {
+        // Back leg: anchor - FLOWER_WIGGLE_IN (into-flower is +y). Forward leg: back to the anchor.
+        double targetY = wiggleAnchor.y() - (wiggleBack ? RobotConstants.FLOWER_WIGGLE_IN : 0.0);
+        Pose start = follower.pose();
+        Pose end = new Pose(wiggleAnchor.x(), targetY, wiggleAnchor.heading());
+        follower.follow(Paths.line(start, end)
+                .constant(wiggleAnchor.heading())
+                .with(Constants.foresightConfig.maxPathSpeed.at(RobotConstants.FLOWER_INTAKE_SPEED)));
+        wiggleLegTimer.reset();
+    }
+
+    /**
+     * Helper method to create a WIGGLE_IN_FLOWER StateNode
+     */
+    protected StateNode wiggleInFlower(long ms) {
+        Map<String, Object> params = new HashMap<>();
+        params.put("ms", ms);
+        return state(AutonomousState.WIGGLE_IN_FLOWER, params);
+    }
+
+    private Path flowerCreepPath(double dy) {
+        Pose start = follower.pose();
+        Pose end = new Pose(start.x(), start.y() + dy, start.heading());
+        return Paths.line(start, end)
+                .constant(start.heading())
+                .with(Constants.foresightConfig.maxPathSpeed.at(RobotConstants.FLOWER_INTAKE_SPEED));
+    }
+
+    /**
+     * Shared path state: build the path on the state's first loop, follow it, advance when the follower is
+     * done or timeoutMs passes. A null path is skipped.
+     */
+    protected void handleFollowPath(java.util.function.Supplier<Path> pathBuilder, long timeoutMs, String name) {
+        if (!pathStarted) {
+            Path path = pathBuilder.get();
+            if (path == null) {
+                telemetry.addData("WARNING", "No path for " + name + " - skipped");
+                advanceToNextState();
+                return;
+            }
+            follower.follow(path);
+            pathStarted = true;
+            pathTimer.reset();
+        }
+
+        boolean timedOut = pathTimer.milliseconds() >= timeoutMs;
+        telemetry.addData("Status", String.format("Driving to %s (%.1fs)", name, pathTimer.seconds()));
+        if (timedOut) {
+            telemetry.addData("WARNING", "Path to " + name + " timed out!");
+        }
+        if (!follower.isBusy() || timedOut) {
+            advanceToNextState();
+        }
+    }
+
+    protected void handleCloseStinger(){
+        stinger.toggle();
+        advanceToNextState();
+    }
+
+    protected void handleOpenStinger(){
+        stinger.toggle();
+        advanceToNextState();
+    }
+
 
     protected void handleWaitForTMaxTime(){
         if (autonomousTimer.milliseconds() >= RobotConstants.TIP_WAIT_GIVE_MAX_MS) {
@@ -496,6 +695,7 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
      */
     protected void handleStartIntake(){
         intake.intake();
+        intakeWanted = true;   // the ball counter restarts it after an eject, until STOP_INTAKE
         telemetry.addData("Status", "Intake started at " + RobotConstants.INTAKE_SPEED + " ticks/sec");
         advanceToNextState();
     }
@@ -505,6 +705,7 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
      */
     protected void handleStopIntake(){
         intake.stop();
+        intakeWanted = false;
         telemetry.addData("Status", "Intake stopped");
         advanceToNextState();
     }
@@ -623,29 +824,92 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
     }
 
     /**
-     * Feed pollen for "ms" milliseconds with the intake running. The gate feeds (closed) only while the
-     * launcher is at speed; when a shot drags the speed down the gate opens to hold the next ball until the
-     * launcher recovers. Every ball leaves at the set speed, and no time is spent waiting when it's already there.
-     * Leaves the gate open (holding) and the intake running; follow with STOP_INTAKE / STOP_POLLEN_LAUNCHER.
+     * Pollen launch - same flow as BaseLinearTeleOp.handleLauncherControl():
+     * 1. Gate open (holding) until the launcher first reaches speed, then wait RobotConstants.GATE_DELAY_MS
+     *    (gives up waiting after RobotConstants.LAUNCHER_SPEED_TIMEOUT_MS so a slow motor can't stall the auton)
+     * 2. Close the gate and start the intake: feeding starts
+     * 3. While feeding, hold the next ball (gate open) whenever a shot drags the launcher below speed and feed
+     *    again (gate closed) once it recovers - every ball leaves at the set speed
+     * 4. After "ms" milliseconds of feeding (timed from step 2), open the gate and advance.
+     *    Leaves the intake running; follow with STOP_POLLEN_LAUNCHER / STOP_INTAKE.
+     * Works with or without a WAIT_POLLEN_AT_SPEED state before it.
      */
     protected void handleFeedPollen() {
         StateNode currentNode = getCurrentStateNode();
         Object ms = currentNode != null ? currentNode.getParameter("ms") : null;
         long feedMs = ms instanceof Number ? ((Number) ms).longValue() : 0;
 
-        intake.intake();
+        // First loop of this state (pathStarted is reset by advanceToNextState)
+        if (!pathStarted) {
+            pathStarted = true;
+            pollenAtSpeed = false;
+            pollenFeeding = false;
+            servos.openPollen();  // hold until at speed
+        }
+
         boolean atSpeed = launcher.isPollenAtSpeed();
+
+        if (!pollenFeeding) {
+            // Steps 1-2: wait for speed (+ gate delay), then start feeding
+            if (!pollenAtSpeed && atSpeed) {
+                pollenAtSpeed = true;
+                pollenGateTimer.reset();
+            }
+            boolean speedTimedOut = stateTimer.milliseconds() >= RobotConstants.LAUNCHER_SPEED_TIMEOUT_MS;
+            if ((pollenAtSpeed && pollenGateTimer.milliseconds() >= RobotConstants.GATE_DELAY_MS) || speedTimedOut) {
+                if (speedTimedOut && !pollenAtSpeed) {
+                    telemetry.addData("WARNING", "Pollen launcher never reached speed - feeding when it does");
+                }
+                servos.closePollen();
+                intake.intake();
+                pollenAtSpeed = false;
+                pollenFeeding = true;
+                pollenFeedTimer.reset();
+            }
+            telemetry.addData("Status", String.format("Pollen spin-up %.0f / %d",
+                    launcher.getPollenVelocity(), launcher.getPollenTargetSpeed()));
+            return;
+        }
+
+        // Step 3: feed only while at speed
         if (atSpeed && servos.isPollenOpen()) {
             servos.closePollen();
         } else if (!atSpeed && !servos.isPollenOpen()) {
             servos.openPollen();
         }
-        telemetry.addData("Status", String.format("Feeding pollen %.0f / %d (%s)",
-                launcher.getPollenVelocity(), launcher.getPollenTargetSpeed(), atSpeed ? "FEED" : "RECOVER"));
+        telemetry.addData("Status", String.format("Feeding pollen %.0f / %d (%s) %.1f / %.1fs",
+                launcher.getPollenVelocity(), launcher.getPollenTargetSpeed(), atSpeed ? "FEED" : "RECOVER",
+                pollenFeedTimer.seconds(), feedMs / 1000.0));
 
-        if (stateTimer.milliseconds() >= feedMs) {
+        // Step 4: done
+        if (pollenFeedTimer.milliseconds() >= feedMs) {
             servos.openPollen();
+            pollenFeeding = false;
             advanceToNextState();
+        }
+    }
+
+    /**
+     * Ball counter, called every loop (same rules as BaseLinearTeleOp.handleBallCounter()):
+     * - Off while either launcher is on, so balls fed to a launcher are not counted or ejected
+     * - Reset to 0 when the pollen launcher turns off (it emptied the robot)
+     * - While intaking (START_INTAKE ... STOP_INTAKE, e.g. from the flower): ejects the opponent's color and
+     *   stops the intake at RobotConstants.BALL_MAX_COUNT. Unlike teleop there is no driver to restart the
+     *   intake after an eject, so it is restarted here until the robot is full or STOP_INTAKE runs.
+     */
+    protected void updateBallCounter() {
+        boolean pollenOn = launcher.isPollenOn();
+        if (pollenWasOn && !pollenOn) {
+            ballCounter.resetCount();
+        }
+        pollenWasOn = pollenOn;
+
+        ballCounter.setEnabled(!pollenOn && !launcher.isNectarOn());
+        ballCounter.update();
+
+        if (intakeWanted && !pollenOn && !ballCounter.isEjecting() && !ballCounter.isFull()
+                && intake.getTargetSpeed() <= 0) {
+            intake.intake();
         }
     }
 
@@ -829,6 +1093,7 @@ public abstract class BaseLinearAutonomous extends LinearOpMode {
             currentPose.x(), currentPose.y(), Math.toDegrees(currentPose.heading())));
         telemetry.addData("Follower Status", follower.isBusy() ? "BUSY" : "IDLE");
         telemetry.addData("Limelight", limelight.getStatusString());
+        ballCounter.addTelemetry(telemetry);
     }
 
     /**

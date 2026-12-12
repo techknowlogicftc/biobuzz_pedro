@@ -157,6 +157,8 @@ public class RobotConstants {
 
     // Test autonomous constants (LinearAuto, CurveAuto)
     public static final double TEST_PATH_SPEED = 0.75;           // Max path speed for simple test paths
+    public static final double SLOW_PATH_SPEED = 0.5;
+    public static final double FLOWER_INTAKE_SPEED = 0.5;           // Max path speed for simple test paths
 
     // Autonomous-specific constants
     public static final boolean ENABLE_BALL_COLLECTION_SEQUENCE = true;  // Enable/disable ball collection after initial launch
@@ -169,6 +171,10 @@ public class RobotConstants {
     public static final long TURN_TIMEOUT_MS = 1500;  // 1.5 second timeout for a turn in place
     public static final long PARK_PATH_TIMEOUT_MS = 7000;  // 7 second timeout for the RETURN_HOME park path (~100" curve around the hive)
     public static final double PARK_WALL_CLEARANCE_IN = 2.0;  // How far the RETURN_HOME park curve bows away from the side wall (inches) so the robot can turn without hitting it
+    public static final double PARK_FLOWER_CLEARANCE_IN = 8.0;
+    public static final double FLOWER_WIGGLE_IN = 1.0;          // WIGGLE_IN_FLOWER: back off this far, then forward again (inches)
+    public static final long FLOWER_WIGGLE_MS = 4000;           // WIGGLE_IN_FLOWER: default total time to wiggle with the intake on
+    public static final long FLOWER_WIGGLE_LEG_TIMEOUT_MS = 750; // WIGGLE_IN_FLOWER: switch direction if a 1" move hasn't finished (pushing on balls)
     public static final long INTAKE_PATH_TIMEOUT_MS = 5000;  // 5 second timeout for slow intake movement
     public static final long HEADING_SETTLING_DELAY_MS = 200;  // 200ms delay after path completes to allow heading to settle before launch
     public static final double SHORT_PATH_THRESHOLD_MM = 150.0;  // Paths shorter than this use constant heading, longer paths use heading interpolation

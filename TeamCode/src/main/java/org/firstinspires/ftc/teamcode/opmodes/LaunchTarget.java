@@ -43,6 +43,28 @@ public enum LaunchTarget {
         0                                                // No launcher
     ),
 
+    AUTON_FLOWER_AF(
+            new Pose(132, 48, Math.toRadians(270)),          // Blue alliance pose
+            new Pose(36, 120, Math.toRadians(260)),        // Red alliance pose
+            0                                                // No launcher
+    ),
+    AUTON_FLOWER_SF(
+            new Pose(132, 48, Math.toRadians(270)),          // Blue alliance pose
+            new Pose(42, 121.2, Math.toRadians(263.4)),        // Red alliance pose
+            0                                                // No launcher
+    ),
+
+    AUTON_FRONT_OF_HIVE_SF(
+            new Pose(132, 48, Math.toRadians(270)),          // Blue alliance pose
+            new Pose(61, 134, Math.toRadians(265)),        // Red alliance pose
+            0                                                // No launcher
+    ),
+    AUTON_FRONT_OF_HIVE_AF(
+            new Pose(132, 48, Math.toRadians(270)),          // Blue alliance pose
+            new Pose(61, 134, Math.toRadians(265)),        // Red alliance pose
+            0                                                // No launcher
+    ),
+
     // SF autonomous end positions (Red SF park; Blue pose currently unused)
     AUTON_END_SF(
         new Pose(132, 30, Math.toRadians(90)),          // Blue alliance pose

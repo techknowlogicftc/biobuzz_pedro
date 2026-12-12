@@ -20,6 +20,10 @@ public class AllianceConfig {
 
     private final LaunchTarget autonEndTarget;     // Where autonomous parks (AUTON_END, AUTON_END_SF, ...)
 
+    private final LaunchTarget autonFlowerTarget;
+
+    private final LaunchTarget autonFrontOfHiveTarget;
+
 
     /**
      * Constructor for alliance configuration
@@ -34,16 +38,21 @@ public class AllianceConfig {
         this.pollenLaunchSpeed = 0;
         this.nectarLaunchSpeed = 0;
         this.autonEndTarget = LaunchTarget.AUTON_END;
+        this.autonFlowerTarget = LaunchTarget.AUTON_FLOWER_SF;
+        this.autonFrontOfHiveTarget = LaunchTarget.AUTON_FRONT_OF_HIVE_SF;
     }
 
     private AllianceConfig(boolean isBlueAlliance, String targetAprilTagIds, String allianceName,
-                           int pollenLaunchSpeed, int nectarLaunchSpeed, LaunchTarget autonEndTarget) {
+                           int pollenLaunchSpeed, int nectarLaunchSpeed, LaunchTarget autonEndTarget,
+                           LaunchTarget autonFlowerTarget, LaunchTarget autonFrontOfHiveTarget) {
         this.isBlueAlliance = isBlueAlliance;
         this.targetAprilTagIds = targetAprilTagIds;
         this.allianceName = allianceName;
         this.pollenLaunchSpeed = pollenLaunchSpeed;
         this.nectarLaunchSpeed = nectarLaunchSpeed;
         this.autonEndTarget = autonEndTarget;
+        this.autonFlowerTarget = autonFlowerTarget;
+        this.autonFrontOfHiveTarget = autonFrontOfHiveTarget;
     }
 
     // Getters that use LaunchTarget enum
@@ -66,6 +75,14 @@ public class AllianceConfig {
 
     public Pose getAutonEndPose() {
         return autonEndTarget.getPose(isBlueAlliance);
+    }
+
+    public Pose getFlowerTarget() {
+        return autonFlowerTarget.getPose(isBlueAlliance);
+    }
+
+    public Pose getFrontOfHiveTarget() {
+        return autonFrontOfHiveTarget.getPose(isBlueAlliance);
     }
 
 
@@ -101,7 +118,9 @@ public class AllianceConfig {
                 "Blue",  // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END
+                LaunchTarget.AUTON_END,
+                LaunchTarget.AUTON_FLOWER_SF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_SF
         );
     }
 
@@ -112,7 +131,9 @@ public class AllianceConfig {
                 "Blue",  // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END
+                LaunchTarget.AUTON_END,
+                LaunchTarget.AUTON_FLOWER_SF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_SF
         );
     }
 
@@ -123,7 +144,9 @@ public class AllianceConfig {
                 "Blue",  // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END_AF
+                LaunchTarget.AUTON_END_AF,
+                LaunchTarget.AUTON_FLOWER_AF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_AF
         );
     }
 
@@ -134,7 +157,9 @@ public class AllianceConfig {
                 "Blue",  // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END_AF_FAR
+                LaunchTarget.AUTON_END_AF_FAR,
+                LaunchTarget.AUTON_FLOWER_AF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_AF
         );
     }
 
@@ -148,7 +173,9 @@ public class AllianceConfig {
                 "Blue",  // Alliance name
                 RobotConstants.SIDE_POLLEN_LAUNCH_SPEED,
                 RobotConstants.SIDE_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END
+                LaunchTarget.AUTON_END,
+                LaunchTarget.AUTON_FLOWER_AF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_AF
         );
     }
 
@@ -163,7 +190,9 @@ public class AllianceConfig {
                 "Red" ,  // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END
+                LaunchTarget.AUTON_END,
+                LaunchTarget.AUTON_FLOWER_AF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_AF
         );
     }
     public static AllianceConfig createRedAllianceConfigSF() {
@@ -173,7 +202,9 @@ public class AllianceConfig {
                 "Red",   // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END_SF
+                LaunchTarget.AUTON_END_SF,
+                LaunchTarget.AUTON_FLOWER_SF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_SF
         );
     }
 
@@ -184,7 +215,9 @@ public class AllianceConfig {
                 "Red",   // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END_SF_FAR
+                LaunchTarget.AUTON_END_SF_FAR,
+                LaunchTarget.AUTON_FLOWER_SF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_SF
         );
     }
 
@@ -198,7 +231,9 @@ public class AllianceConfig {
                 "Red",   // Alliance name
                 RobotConstants.SIDE_POLLEN_LAUNCH_SPEED,
                 RobotConstants.SIDE_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END
+                LaunchTarget.AUTON_END,
+                LaunchTarget.AUTON_FLOWER_SF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_SF
         );
     }
 
@@ -212,7 +247,9 @@ public class AllianceConfig {
                 "Red" ,  // Alliance name
                 RobotConstants.CENTER_POLLEN_LAUNCH_SPEED,
                 RobotConstants.CENTER_NECTAR_LAUNCH_SPEED,
-                LaunchTarget.AUTON_END
+                LaunchTarget.AUTON_END,
+                LaunchTarget.AUTON_FLOWER_AF,
+                LaunchTarget.AUTON_FRONT_OF_HIVE_AF
         );
     }
 }
