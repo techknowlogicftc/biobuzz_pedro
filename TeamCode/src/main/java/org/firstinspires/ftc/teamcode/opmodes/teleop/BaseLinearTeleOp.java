@@ -26,12 +26,12 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
  *   the pollen gate opens automatically once the launcher reaches speed, then feeds only while it is at speed
  *   (holds the next ball while the launcher recovers from a shot). Turning it off also ends goal align
  * - B button: Toggle nectar launcher (on at RobotConstants.NEAR_LAUNCH_SPEED, press again to stop);
- *   once the launcher reaches speed the nectar gate closes to feed one ball; when that shot drops the speed the
- *   gate opens and stays open until the nectar launcher is turned on again
+ *   same as pollen: the nectar gate feeds once the launcher reaches speed, then feeds only while it is at speed
+ *   (holds the next ball while the launcher recovers from a shot)
  * - Right bumper: Add RobotConstants.LAUNCHER_SPEED_STEP to every running launcher
  * - Left bumper: Subtract RobotConstants.LAUNCHER_SPEED_STEP from every running launcher
  * - Dpad left: Toggle pollen gate servo (open, press again to close); takes over from speed-gated feeding
- * - Gamepad2 dpad left: Toggle nectar gate servo (open, press again to close)
+ * - Gamepad2 dpad left: Toggle nectar gate servo (open, press again to close); takes over from speed-gated feeding
  *
  * GAMEPAD2 CONTROLS (Operator):
  * - Y button: Toggle intake (press again to stop)
@@ -95,8 +95,7 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     protected boolean pollenAtSpeed = false;        // Pollen launcher reached speed; waiting out RobotConstants.GATE_DELAY_MS
     protected boolean pollenFeeding = false;        // Gate feeds only while the pollen launcher is at speed (holds while it recovers)
     protected boolean nectarAtSpeed = false;        // Nectar launcher reached speed; waiting out RobotConstants.GATE_DELAY_MS
-    protected boolean openedNectarGate = false;     // Nectar gate closed to feed once this launch (reset when the launcher is turned on)
-    protected boolean nectarShotDone = false;       // First nectar shot dropped the speed; gate opened and left open until the next launch
+    protected boolean nectarFeeding = false;        // Gate feeds only while the nectar launcher is at speed (holds while it recovers)
     protected ElapsedTime pollenGateTimer = new ElapsedTime();  // Time since the pollen launcher reached speed
     protected ElapsedTime nectarGateTimer = new ElapsedTime();  // Time since the nectar launcher reached speed
     protected boolean drivingToShootingPosition = false;  // Following the path to the shooting position (both bumpers held)
@@ -382,14 +381,10 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
                 servos.openNectar();
                 nectarGatePending = false;
                 nectarAtSpeed = false;
-                openedNectarGate = false;
+                nectarFeeding = false;
             } else {
                 launcher.setNectarSpeed(RobotConstants.CENTER_NECTAR_LAUNCH_SPEED);
                 nectarGatePending = true;
-                // New launch: close the gate again once at speed, then open it after the first shot
-                nectarAtSpeed = false;
-                openedNectarGate = false;
-                nectarShotDone = false;
             }
         } else if (nectarSpeed != 0 && launcher.isNectarOn()) {
             launcher.setNectarSpeed(adjustLauncherSpeed(launcher.getNectarTargetSpeed(), nectarSpeed));
@@ -427,29 +422,26 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
         }
 
         if (nectarGatePending && !nectarAtSpeed
-                && isLauncherAtSpeed(launcher.getNectarTargetSpeed(), launcher.getNectarVelocity())) {
+                && launcher.isNectarAtSpeed()) {
             nectarAtSpeed = true;
             nectarGateTimer.reset();
         }
-        // Nectar launch: once at speed, close the gate (feed) one time...
-        if (nectarAtSpeed && nectarGateTimer.milliseconds() >= RobotConstants.GATE_DELAY_MS && !openedNectarGate) {
+        if (nectarAtSpeed && nectarGateTimer.milliseconds() >= RobotConstants.GATE_DELAY_MS) {
             servos.closeNectar();
-            //intake.intake();
+            intake.intake();
             nectarGatePending = false;
             nectarAtSpeed = false;
-            openedNectarGate = true;
-            nectarGateTimer.reset();  // now times how long the gate has been closed
+            nectarFeeding = true;
         }
-        // ...and when the first shot drops the speed below tolerance, open the gate and leave it open until the
-        // nectar launcher is turned on again. The gate must first stay closed NECTAR_GATE_MIN_CLOSED_MS: the gate
-        // closes right as the speed crosses the lower tolerance, so velocity noise in the next loop would
-        // otherwise read as a shot and reopen it before the servo even moved
-        if (openedNectarGate && !nectarShotDone && launcher.isNectarOn()
-                && nectarGateTimer.milliseconds() >= RobotConstants.NECTAR_GATE_MIN_CLOSED_MS
-                && launcher.getNectarVelocity() < launcher.getNectarTargetSpeed()
-                        * (1.0 - RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_LOWER)) {
-            servos.openNectar();
-            nectarShotDone = true;
+        // Same as pollen: hold the next ball (gate open) while a shot has the launcher below speed,
+        // feed again (gate closed) once it has recovered
+        if (nectarFeeding) {
+            boolean atSpeed = launcher.isNectarAtSpeed();
+            if (atSpeed && servos.isNectarOpen()) {
+                servos.closeNectar();
+            } else if (!atSpeed && !servos.isNectarOpen()) {
+                servos.openNectar();
+            }
         }
     }
 
@@ -558,11 +550,11 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     }
 
     /**
-     * Gamepad2 dpad left toggles the nectar gate servo open/closed (manual override; nothing resets it until
-     * the nectar launcher is turned off)
+     * Gamepad2 dpad left toggles the nectar gate servo open/closed
      */
     protected void handleNectarServo() {
         if (gamepad2.dpadLeftWasPressed()) {
+            nectarFeeding = false;  // Manual gate control overrides speed-gated feeding until the next nectar start
             servos.toggleNectar();
         }
     }
@@ -613,9 +605,9 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
 
         // Launcher status (each motor is controlled separately)
         telemetry.addData("Pollen Launcher", launcherStatus(launcher.isPollenOn(),
-            launcher.getPollenTargetSpeed(), launcher.getPollenVelocity()));
+            launcher.getPollenTargetSpeed(), launcher.getPollenVelocity(), launcher.isPollenAtSpeed()));
         telemetry.addData("Nectar Launcher", launcherStatus(launcher.isNectarOn(),
-            launcher.getNectarTargetSpeed(), launcher.getNectarVelocity()));
+            launcher.getNectarTargetSpeed(), launcher.getNectarVelocity(), launcher.isNectarAtSpeed()));
 
         // Intake status
         int intakeSpeed = intake.getTargetSpeed();
@@ -658,12 +650,12 @@ public abstract class BaseLinearTeleOp extends LinearOpMode {
     /**
      * Telemetry text for one launcher motor, e.g. "ON (2080) AT SPEED - 2075 ticks/sec"
      */
-    protected String launcherStatus(boolean on, int targetSpeed, double velocity) {
+    protected String launcherStatus(boolean on, int targetSpeed, double velocity, boolean atSpeed) {
         if (!on) {
             return String.format("OFF - %.0f ticks/sec", velocity);
         }
         return String.format("ON (%d) %s - %.0f ticks/sec", targetSpeed,
-            isLauncherAtSpeed(targetSpeed, velocity) ? "AT SPEED" : "WAITING", velocity);
+            atSpeed ? "AT SPEED" : "WAITING", velocity);
     }
 
     /**

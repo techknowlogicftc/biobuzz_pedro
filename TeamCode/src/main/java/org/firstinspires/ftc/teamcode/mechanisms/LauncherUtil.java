@@ -70,9 +70,20 @@ public class LauncherUtil {
      * True if velocity is within RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_LOWER below / _UPPER above target
      */
     public static boolean isAtSpeed(int targetSpeed, double velocity) {
-        double lowerBound = targetSpeed * (1.0 - RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_LOWER);
-        double upperBound = targetSpeed * (1.0 + RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_UPPER);
-        return velocity >= lowerBound && velocity <= upperBound;
+        return isAtSpeed(targetSpeed, velocity,
+                RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_LOWER, RobotConstants.LAUNCHER_VELOCITY_TOLERANCE_UPPER);
+    }
+
+    /**
+     * Nectar launcher: true if velocity is within RobotConstants.NECTAR_VELOCITY_TOLERANCE_LOWER below / _UPPER above target
+     */
+    public static boolean isNectarAtSpeed(int targetSpeed, double velocity) {
+        return isAtSpeed(targetSpeed, velocity,
+                RobotConstants.NECTAR_VELOCITY_TOLERANCE_LOWER, RobotConstants.NECTAR_VELOCITY_TOLERANCE_UPPER);
+    }
+
+    private static boolean isAtSpeed(int targetSpeed, double velocity, double lower, double upper) {
+        return velocity >= targetSpeed * (1.0 - lower) && velocity <= targetSpeed * (1.0 + upper);
     }
 
     public boolean isPollenAtSpeed() {
@@ -80,7 +91,7 @@ public class LauncherUtil {
     }
 
     public boolean isNectarAtSpeed() {
-        return isNectarOn() && isAtSpeed(nectarTargetSpeed, getNectarVelocity());
+        return isNectarOn() && isNectarAtSpeed(nectarTargetSpeed, getNectarVelocity());
     }
 
     // ---------------- Both motors ----------------

@@ -51,8 +51,9 @@ public class RobotConstants {
     public static final double SERVO_REST_POSITION = 0.4;  // Servo rest position
     public static final double LAUNCHER_VELOCITY_TOLERANCE_LOWER = 0.03;  // 3% tolerance below target for launcher speed check
     public static final double LAUNCHER_VELOCITY_TOLERANCE_UPPER = 0.05;  // 5% tolerance above target for launcher speed check
+    public static final double NECTAR_VELOCITY_TOLERANCE_LOWER = 0.03;    // Nectar launcher: 3% below target counts as at speed
+    public static final double NECTAR_VELOCITY_TOLERANCE_UPPER = 0.05;    // Nectar launcher: 5% above target counts as at speed
     public static final long GATE_DELAY_MS = 0;  // Teleop: wait after a launcher reaches speed before its gate feeds (lets it settle)
-    public static final long NECTAR_GATE_MIN_CLOSED_MS = 300;  // Teleop: nectar gate stays closed at least this long before a speed drop counts as the shot (servo travel + ball reaching the wheel)
     
     // Launcher gate servo positions (0..1) - starting values, not yet tuned on the robot
     public static final double POLLEN_SERVO_OPEN_POSITION = 0.65;    // Pollen gate open (feeds launcher)

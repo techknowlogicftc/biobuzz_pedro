@@ -4,6 +4,7 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
 import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 
 import org.firstinspires.ftc.teamcode.opmodes.AllianceConfig;
 import org.firstinspires.ftc.teamcode.opmodes.RobotConstants;
@@ -22,6 +23,7 @@ import java.util.List;
  * Alliance-specific poses come from AllianceConfig / LaunchTarget; the sequence itself is shared logic.
  */
 @Autonomous(name = "Red-Center-SF-Flower", group = "Red-Center-SF")
+@Disabled
 public class RedCenterAutonomousSFFlower extends BaseLinearAutonomous {
 
     @Override
